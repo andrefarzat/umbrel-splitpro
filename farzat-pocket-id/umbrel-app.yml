@@ -1,0 +1,56 @@
+manifestVersion: 2.0
+id: farzat-pocket-id
+storage:
+  dataRoot: data
+environment:
+  - name: APP_URL
+    services: [server]
+    note: Final trusted HTTPS origin, including port if needed. Set before creating the first admin or registering any passkey. Do not include a path.
+  - name: INTERNAL_APP_URL
+    services: [server]
+    note: Optional server-to-server origin for OIDC token and key requests. Leave unset unless needed.
+  - name: TRUST_PROXY
+    services: [server]
+    default: "false"
+    note: Only set to the specific trusted proxy IP or CIDR when required.
+category: networking
+name: Pocket ID
+version: "3.2.0"
+tagline: Private single sign-on with passkeys
+description: >-
+  Pocket ID is a self-hosted OpenID Connect (OIDC) and OAuth 2.0 identity provider
+  that lets people sign in to applications with passkeys instead of passwords.
+
+
+  IMPORTANT: Before creating the first admin, configure APP_URL in
+  Settings → Advanced → Environment variables to your final, trusted HTTPS
+  origin (for example, your private Tailscale Serve address). Open that exact
+  address to register your passkey. Do not change the hostname afterward.
+
+
+  The Umbrel login gateway stays enabled by default to protect initial setup.
+  Only the specific OIDC discovery, keys, token and userinfo endpoints are
+  exempted for machine-to-machine authentication.
+
+
+  No SMTP server is required. SQLite, users, passkeys, OIDC clients and uploaded
+  assets are persisted. Keep the app and your recovery credentials private.
+releaseNotes: ""
+developer: Pocket ID
+website: https://pocket-id.org
+dependencies: []
+repo: https://github.com/pocket-id/pocket-id
+support: https://github.com/pocket-id/pocket-id/discussions
+port: 35874
+requiresHttps: true
+icon: https://raw.githubusercontent.com/pocket-id/pocket-id/v3.2.0/frontend/static/img/static-logo-rounded-512.png
+gallery:
+  - https://raw.githubusercontent.com/pocket-id/pocket-id/v3.2.0/.github/assets/screenshot-light.png
+  - https://raw.githubusercontent.com/pocket-id/pocket-id/v3.2.0/.github/assets/screenshot-dark.png
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+backupIgnore:
+  - data/cache/*
+submitter: Farzat Community Apps
+submission: https://github.com/andrefarzat/umbrel-splitpro

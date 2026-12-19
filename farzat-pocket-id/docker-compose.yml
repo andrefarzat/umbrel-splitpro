@@ -1,0 +1,34 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: farzat-pocket-id_server_1
+      APP_PORT: 1411
+      # Keep Umbrel login enabled for browser and first-admin access.
+      # Exempt only public OIDC metadata and protocol-authenticated endpoints.
+      PROXY_AUTH_WHITELIST: "/.well-known/openid-configuration,/.well-known/oauth-authorization-server,/.well-known/jwks.json,/api/oidc/token,/api/oidc/userinfo"
+
+  server:
+    image: ghcr.io/pocket-id/pocket-id:v3.2.0-debian@sha256:2ca8cf7238a585e550d102a0a99144b28c6c10c461be87b2476d70292dd9d794
+    # Umbrel's app-data directories are provisioned with UID/GID 1000.
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    stop_grace_period: 30s
+    working_dir: /app
+    environment:
+      APP_URL: "https://${DEVICE_DOMAIN_NAME}:${APP_PROXY_PORT}"
+      ENCRYPTION_KEY: "${APP_SEED:?Missing per-app Umbrel seed}"
+      PORT: "1411"
+      HOST: "0.0.0.0"
+      TRUST_PROXY: "false"
+    volumes:
+      - "${APP_DATA_DIR}/data/database:/app/data"
+      - "${APP_DATA_DIR}/data/cache:/app/cache"
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 90s
+      timeout: 5s
+      retries: 3
+      start_period: 30s

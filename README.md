@@ -1,6 +1,11 @@
-# SplitPro for Umbrel
+# Farzat Community Apps for Umbrel
 
-Community App Store independente para instalar o [SplitPro](https://github.com/oss-apps/split-pro) no umbrelOS, sem build de imagens e sem postar credenciais no GitHub.
+Community App Store independente para instalar aplicativos no umbrelOS, sem build de imagens e sem postar credenciais no GitHub.
+
+- **SplitPro** — despesas compartilhadas e divisão de contas. Guia abaixo.
+- **[Pocket ID](farzat-pocket-id/README.md)** — provedor OIDC self-hosted com passkeys, sem SMTP, integrável ao SplitPro. Inclui instruções para HTTPS privado via Tailscale Serve.
+
+# SplitPro for Umbrel
 
 **Estado:** primeira versão de empacotamento, validada estaticamente e com teste local da tela de configuração. Ainda não validada com uma instalação real no umbrelOS. Teste antes de migrar seu histórico de despesas.
 

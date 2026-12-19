@@ -7,3 +7,9 @@
 !**/data/uploads/.gitkeep
 *.sql
 *.dump
+
+# Pocket ID runtime state
+/farzat-pocket-id/data/database/*
+!/farzat-pocket-id/data/database/.gitkeep
+/farzat-pocket-id/data/cache/*
+!/farzat-pocket-id/data/cache/.gitkeep
