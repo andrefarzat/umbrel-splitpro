@@ -1,0 +1,128 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: farzat-splitpro_server_1
+      APP_PORT: 3000
+      # Keep Umbrel's authentication enabled by default. SplitPro has its own login.
+
+  postgres:
+    # Official SplitPro PostgreSQL image with pg_cron (same major as upstream).
+    image: ossapps/postgres:17.7-trixie
+    restart: on-failure
+    stop_grace_period: 1m
+    environment:
+      POSTGRES_USER: splitpro
+      POSTGRES_DB: splitpro
+      POSTGRES_PASSWORD: "${APP_FARZAT_SPLITPRO_POSTGRES_PASSWORD:?Missing PostgreSQL secret}"
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_cron
+      - -c
+      - cron.database_name=splitpro
+      - -c
+      - cron.timezone=UTC
+    volumes:
+      - "${APP_DATA_DIR}/data/postgres:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "splitpro", "-d", "splitpro"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  server:
+    image: ghcr.io/oss-apps/splitpro:v2.1.6@sha256:dc6914ed24a7d595dfc74eaecc649f24336856ae517deca2f10f35da6faa5ac6
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    stop_grace_period: 1m
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      DATABASE_URL: "postgresql://splitpro:${APP_FARZAT_SPLITPRO_POSTGRES_PASSWORD:?Missing PostgreSQL secret}@farzat-splitpro_postgres_1:5432/splitpro"
+      NEXTAUTH_SECRET: "${APP_FARZAT_SPLITPRO_NEXTAUTH_SECRET:?Missing NextAuth secret}"
+      NEXTAUTH_URL: "http://${DEVICE_DOMAIN_NAME}:${APP_PROXY_PORT}"
+      NEXTAUTH_URL_INTERNAL: "http://127.0.0.1:3000"
+      DEFAULT_HOMEPAGE: "/balances"
+      ENABLE_SENDING_INVITES: "false"
+      DISABLE_EMAIL_SIGNUP: "false"
+      OAUTH_AUTO_REDIRECT: "false"
+      EMAIL_TLS_REJECT_UNAUTHORIZED: "1"
+      OIDC_ALLOW_DANGEROUS_EMAIL_LINKING: "false"
+      UPLOAD_MAX_FILE_SIZE_MB: "10"
+    volumes:
+      - "${APP_DATA_DIR}/data/uploads:/app/uploads"
+    # When auth is not configured, offer local instructions instead of crashing.
+    # Once a provider is configured, delegate startup to the unmodified upstream image.
+    command:
+      - sh
+      - -c
+      - |
+        present() {
+          for name in "$$@"; do
+            [ -n "$$(printenv "$$name" 2>/dev/null)" ] || return 1
+          done
+        }
+        if present EMAIL_SERVER_HOST FROM_EMAIL EMAIL_SERVER_PORT ||
+           present GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ||
+           present OIDC_CLIENT_ID OIDC_CLIENT_SECRET OIDC_WELL_KNOWN_URL ||
+           present AUTHENTIK_ID AUTHENTIK_SECRET AUTHENTIK_ISSUER ||
+           present KEYCLOAK_ID KEYCLOAK_SECRET KEYCLOAK_ISSUER; then
+          exec sh ./start.sh
+        fi
+        exec node - <<'NODE'
+        const http = require("node:http");
+        const page = `<!doctype html>
+        <html lang="en"><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Set up SplitPro</title>
+        <style>
+        :root{color-scheme:light dark;--ink:#243329;--muted:#506055;--bg:#f5f7f4;--card:#fff;--border:#dbe2dc;--accent:#19744b;--code:#e8f1eb}
+        @media(prefers-color-scheme:dark){:root{--ink:#e6ede7;--muted:#a9b9ad;--bg:#151b17;--card:#202a24;--border:#39483e;--accent:#8bdbad;--code:#2c3b31}}
+        *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:760px;margin:48px auto;padding:0 20px 32px}h1{font-size:2rem;margin:.2em 0}h2{font-size:1.05rem;margin:0 0 8px}p{margin:8px 0 12px}a{color:var(--accent)}.card{border:1px solid var(--border);border-radius:16px;padding:20px;background:var(--card);margin:14px 0}.muted{color:var(--muted)}code{padding:2px 5px;background:var(--code);border-radius:5px;overflow-wrap:anywhere}
+        ul,ol{padding-left:1.4rem;margin:8px 0}li{margin:5px 0}.brand{color:var(--accent);font-weight:700}
+        </style></head><body><main>
+        <div class="brand">SplitPro on Umbrel</div>
+        <h1>Set up your sign-in</h1>
+        <p class="muted">Your app package is running, but SplitPro needs an authentication provider before it can start. No expenses or credentials are collected on this page.</p>
+        <section class="card"><h2>1. Open app settings</h2>
+        <ol><li>Return to the Umbrel home screen.</li><li>Right-click SplitPro → Settings → Advanced → Environment variables.</li><li>Set <code>NEXTAUTH_URL</code> to the exact URL you will use to open SplitPro (use HTTPS for remote access).</li></ol></section>
+        <section class="card"><h2>2. Configure one provider on the server service</h2>
+        <p><strong>Email (SMTP):</strong> <code>FROM_EMAIL</code>, <code>EMAIL_SERVER_HOST</code>, <code>EMAIL_SERVER_PORT</code>, plus <code>EMAIL_SERVER_USER</code> and <code>EMAIL_SERVER_PASSWORD</code> if required by your mail server.</p>
+        <p><strong>Google:</strong> <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>. Register the callback URL <code>/api/auth/callback/google</code> on your canonical HTTPS origin.</p>
+        <p><strong>Generic OIDC:</strong> <code>OIDC_NAME</code>, <code>OIDC_CLIENT_ID</code>, <code>OIDC_CLIENT_SECRET</code>, <code>OIDC_WELL_KNOWN_URL</code>. Callback: <code>/api/auth/callback/&lt;provider-name&gt;</code>.</p>
+        <p>Use custom environment variables for credentials or variables not listed in Suggested by this app. Never commit secrets to Git.</p>
+        <p><a href="https://github.com/oss-apps/split-pro/blob/v2.1.6/docs/AUTHENTICATION.md">Read the upstream authentication guide</a> for Authentik and Keycloak options.</p></section>
+        <section class="card"><h2>3. Apply and restart</h2><p>Save the settings and select Apply and restart. Open SplitPro again; the regular sign-in page should appear. Restrict access to trusted users and keep the Umbrel login gateway enabled unless you deliberately configure an alternative.</p></section>
+        </main></body></html>`;
+        http.createServer((req, res) => {
+          res.setHeader("Cache-Control", "no-store");
+          res.setHeader("X-Content-Type-Options", "nosniff");
+          res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+          if (!["GET", "HEAD"].includes(req.method)) { res.writeHead(405, {"Allow":"GET, HEAD"}); return res.end(); }
+          const path = (req.url || "/").split("?")[0];
+          if (path === "/api/healthz") {
+            res.writeHead(200, {"Content-Type":"application/json"});
+            return res.end(req.method === "HEAD" ? undefined : '{"status":"setup"}');
+          }
+          if (path === "/api/readyz") {
+            res.writeHead(503, {"Content-Type":"application/json"});
+            return res.end(req.method === "HEAD" ? undefined : '{"status":"authentication_not_configured"}');
+          }
+          res.writeHead(200, {"Content-Type":"text/html; charset=utf-8"});
+          res.end(req.method === "HEAD" ? undefined : page);
+        }).listen(3000, "0.0.0.0");
+        NODE
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/api/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 5

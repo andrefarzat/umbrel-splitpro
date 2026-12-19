@@ -1,0 +1,9 @@
+.DS_Store
+.env
+*.env.local
+**/data/postgres/*
+!**/data/postgres/.gitkeep
+**/data/uploads/*
+!**/data/uploads/.gitkeep
+*.sql
+*.dump

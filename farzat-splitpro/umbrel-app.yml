@@ -1,0 +1,87 @@
+manifestVersion: 2.0
+id: farzat-splitpro
+storage:
+  dataRoot: data
+environment:
+  - name: NEXTAUTH_URL
+    services: [server]
+    note: Canonical browser URL including scheme and port, with no trailing slash. Set to your private HTTPS URL for PWA or OAuth.
+  - name: FROM_EMAIL
+    services: [server]
+    note: Sender address for email sign-in and invitations.
+  - name: EMAIL_SERVER_HOST
+    services: [server]
+    note: SMTP hostname for email sign-in; leave empty if not using email.
+  - name: EMAIL_SERVER_PORT
+    services: [server]
+    note: SMTP port, typically 587 (STARTTLS) or 465 (TLS).
+  - name: GOOGLE_CLIENT_ID
+    services: [server]
+    note: Google OAuth client ID. Add GOOGLE_CLIENT_SECRET as a custom variable on server.
+  - name: OIDC_NAME
+    services: [server]
+    note: Lowercase provider name for generic OpenID Connect (defaults to oidc).
+  - name: OIDC_CLIENT_ID
+    services: [server]
+    note: OIDC client ID. Add OIDC_CLIENT_SECRET as a custom variable on server.
+  - name: OIDC_WELL_KNOWN_URL
+    services: [server]
+    note: Full OIDC discovery document URL ending in .well-known/openid-configuration.
+  - name: DISABLE_EMAIL_SIGNUP
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: Turn on after all intended email users have registered.
+  - name: ENABLE_SENDING_INVITES
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: Requires a configured SMTP server.
+  - name: OAUTH_AUTO_REDIRECT
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: Redirect automatically when only one OAuth provider is set.
+  - name: DEFAULT_HOMEPAGE
+    services: [server]
+    default: /balances
+    note: Landing page after login.
+  - name: UPLOAD_MAX_FILE_SIZE_MB
+    services: [server]
+    default: "10"
+    note: Maximum receipt upload size, in MB.
+category: finance
+name: SplitPro
+version: "2.1.6"
+tagline: Share expenses with friends and family
+description: >-
+  SplitPro is an open-source alternative to Splitwise for managing shared expenses,
+  group balances, reimbursements and receipts on your own server.
+
+
+  Setup required: after installing, open SplitPro to see the setup guide.
+  In the Umbrel app settings (Advanced → Environment variables), configure one
+  authentication provider: email (SMTP), Google OAuth, or OpenID Connect.
+  Add client secrets and SMTP credentials as custom variables on the server service.
+  No default SplitPro username or password exists.
+
+
+  PostgreSQL with pg_cron is bundled for recurring transactions. Receipts and
+  database contents are persisted in app storage. Keep your instance private.
+releaseNotes: ""
+developer: OSS Apps
+website: https://github.com/oss-apps/split-pro
+dependencies: []
+repo: https://github.com/oss-apps/split-pro
+support: https://github.com/oss-apps/split-pro/issues
+port: 35873
+icon: https://raw.githubusercontent.com/oss-apps/split-pro/v2.1.6/public/logo_circle.png
+gallery:
+  - https://raw.githubusercontent.com/oss-apps/split-pro/v2.1.6/public/Desktop.webp
+  - https://raw.githubusercontent.com/oss-apps/split-pro/v2.1.6/public/hero.webp
+  - https://raw.githubusercontent.com/oss-apps/split-pro/v2.1.6/public/og_banner.png
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Farzat Community Apps
+submission: https://github.com/andrefarzat/umbrel-splitpro
